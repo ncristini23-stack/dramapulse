@@ -12,8 +12,6 @@
   <style>
     * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
     body { background-color: #09090b; color: #fafafa; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; overflow-x: hidden; }
-    .no-scrollbar::-webkit-scrollbar { display: none; }
-    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     .glass { background: rgba(24, 24, 27, 0.78); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
     .gradient-brand { background: linear-gradient(135deg, #f43f5e 0%, #e11d48 50%, #9333ea 100%); }
     .gradient-gold { background: linear-gradient(135deg, #fbbf24 0%, #d97706 100%); }
@@ -23,17 +21,12 @@
 
   <script>
     const SUPABASE_URL = "https://hkusbaqcqxufzyqxrarw.supabase.co";
-    // COLE SUA CHAVE PUBLICÁVEL (sb_publishable_...) NO LUGAR DO TEXTO ABAIXO:
-    const SUPABASE_ANON_KEY = "sb_publishable_0_6Qg9Y7ljs7Gd7Gs-D5Uw_JlPJP8SR";
-
-    const sb = (SUPABASE_ANON_KEY && !SUPABASE_ANON_KEY.includes("COLE_SUA"))
-      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
-      : null;
+    const SUPABASE_ANON_KEY = "sb_publishable_0_6Oq9Y7ljs76d7Gs-O5Uw_JlPJPESR";
+    const sb = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
   </script>
 
   <div id="app" class="max-w-md mx-auto min-h-screen bg-zinc-950 relative shadow-2xl border-x border-zinc-900">
 
-    <!-- TOP BAR -->
     <header id="topBar" class="sticky top-0 z-30 glass border-b border-zinc-800/80 px-4 py-3 flex items-center justify-between">
       <div class="flex items-center gap-2">
         <div class="w-8 h-8 rounded-lg gradient-brand flex items-center justify-center shadow-lg shadow-rose-600/30">
@@ -45,13 +38,12 @@
         <span id="vipBadgeHeader" class="hidden px-2.5 py-1 rounded-full text-[11px] font-bold gradient-gold text-zinc-950 shadow">
           <i class="fa-solid fa-crown mr-1"></i>VIP
         </span>
-        <button onclick="openAuthModal()" id="authBtnHeader" class="px-3 py-1.5 rounded-full text-xs font-semibold bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700 transition">
+        <button type="button" onclick="openAuthModal()" id="authBtnHeader" class="px-3 py-1.5 rounded-full text-xs font-semibold bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700 transition">
           Entrar
         </button>
       </div>
     </header>
 
-    <!-- TAB 1: INÍCIO -->
     <main id="tab-home" class="tab-content">
       <div class="px-4 pt-3 pb-2">
         <div class="relative">
@@ -64,7 +56,6 @@
       <div id="catalogSections" class="space-y-6 px-4 pt-2 pb-6"></div>
     </main>
 
-    <!-- TAB 2: PLAYER VERTICAL -->
     <main id="tab-player" class="tab-content hidden fixed inset-0 z-40 bg-black max-w-md mx-auto">
       <div class="relative w-full h-full flex flex-col justify-between overflow-hidden">
         <video id="videoPlayer" playsinline webkit-playsinline class="absolute inset-0 w-full h-full object-cover bg-zinc-950" onclick="togglePlayPause()"></video>
@@ -74,18 +65,18 @@
             <i class="fa-solid fa-film text-2xl text-white"></i>
           </div>
           <p id="fallbackTitle" class="font-bold text-lg text-white mb-1"></p>
-          <p id="fallbackSub" class="text-xs text-zinc-400 max-w-xs">Episódio de demonstração. Adicione o link .m3u8 do Bunny.net no Painel Admin para exibir o vídeo real.</p>
+          <p class="text-xs text-zinc-400 max-w-xs">Episódio de demonstração. Adicione o link .m3u8 do Bunny.net no Painel Admin para exibir o vídeo real.</p>
         </div>
 
         <div class="relative z-10 p-4 bg-gradient-to-b from-black/80 via-black/30 to-transparent flex items-center justify-between">
-          <button onclick="switchTab('home')" class="w-9 h-9 rounded-full bg-black/50 backdrop-blur flex items-center justify-center text-white border border-white/10">
+          <button type="button" onclick="switchTab('home')" class="w-9 h-9 rounded-full bg-black/50 backdrop-blur flex items-center justify-center text-white border border-white/10">
             <i class="fa-solid fa-chevron-left text-sm"></i>
           </button>
           <div class="text-center flex-1 px-2">
             <h2 id="playerSeriesTitle" class="text-sm font-bold text-white truncate">Título da Série</h2>
             <p id="playerEpLabel" class="text-[11px] text-rose-400 font-semibold">Episódio 1</p>
           </div>
-          <button onclick="openEpisodesDrawer()" class="px-3 py-1.5 rounded-full bg-black/50 backdrop-blur text-xs font-semibold text-white border border-white/15">
+          <button type="button" onclick="openEpisodesDrawer()" class="px-3 py-1.5 rounded-full bg-black/50 backdrop-blur text-xs font-semibold text-white border border-white/15">
             <i class="fa-solid fa-list-ol mr-1 text-rose-400"></i>Eps
           </button>
         </div>
@@ -105,19 +96,19 @@
             </div>
 
             <div class="flex flex-col items-center gap-4">
-              <button onclick="toggleLike()" class="flex flex-col items-center gap-1">
+              <button type="button" onclick="toggleLike()" class="flex flex-col items-center gap-1">
                 <div class="w-10 h-10 rounded-full bg-zinc-900/80 border border-white/10 flex items-center justify-center">
                   <i id="likeIcon" class="fa-solid fa-heart text-white text-base"></i>
                 </div>
                 <span class="text-[10px] font-semibold text-zinc-300">1.4k</span>
               </button>
-              <button onclick="openEpisodesDrawer()" class="flex flex-col items-center gap-1">
+              <button type="button" onclick="openEpisodesDrawer()" class="flex flex-col items-center gap-1">
                 <div class="w-10 h-10 rounded-full bg-zinc-900/80 border border-white/10 flex items-center justify-center">
                   <i class="fa-solid fa-layer-group text-white text-base"></i>
                 </div>
                 <span class="text-[10px] font-semibold text-zinc-300">Lista</span>
               </button>
-              <button onclick="nextEpisode()" class="flex flex-col items-center gap-1">
+              <button type="button" onclick="nextEpisode()" class="flex flex-col items-center gap-1">
                 <div class="w-10 h-10 rounded-full gradient-brand flex items-center justify-center shadow-lg">
                   <i class="fa-solid fa-forward-step text-white text-base"></i>
                 </div>
@@ -136,7 +127,6 @@
       </div>
     </main>
 
-    <!-- TAB 3: PERFIL & VIP -->
     <main id="tab-profile" class="tab-content hidden p-4 space-y-5">
       <div class="bg-zinc-900/90 border border-zinc-800 rounded-2xl p-4 flex items-center justify-between">
         <div class="flex items-center gap-3">
@@ -148,7 +138,7 @@
             <p id="profileEmail" class="text-xs text-zinc-400">Faça login para sincronizar sua assinatura</p>
           </div>
         </div>
-        <button id="profileAuthBtn" onclick="openAuthModal()" class="px-3 py-1.5 rounded-xl bg-rose-600 text-xs font-bold text-white">
+        <button type="button" id="profileAuthBtn" onclick="openAuthModal()" class="px-3 py-1.5 rounded-xl bg-rose-600 text-xs font-bold text-white">
           Entrar
         </button>
       </div>
@@ -203,7 +193,6 @@
       </div>
     </main>
 
-    <!-- TAB 4: PAINEL ADMIN (CMS) -->
     <main id="tab-admin" class="tab-content hidden p-4 space-y-5">
       <div id="adminLockScreen" class="bg-zinc-900 border border-zinc-800 rounded-2xl p-6 text-center space-y-4 mt-6">
         <div class="w-12 h-12 rounded-2xl bg-rose-500/15 text-rose-400 flex items-center justify-center mx-auto text-xl">
@@ -215,7 +204,7 @@
         </div>
         <input id="adminPinInput" type="password" placeholder="Senha Admin (padrão: 1234)"
           class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-4 py-2.5 text-sm text-center text-white focus:outline-none focus:border-rose-500" />
-        <button onclick="unlockAdmin()" class="w-full py-2.5 rounded-xl gradient-brand font-bold text-sm text-white shadow-lg">
+        <button type="button" onclick="unlockAdmin()" class="w-full py-2.5 rounded-xl gradient-brand font-bold text-sm text-white shadow-lg">
           Desbloquear Painel
         </button>
       </div>
@@ -226,7 +215,7 @@
             <h2 class="font-extrabold text-base text-white">Painel CMS</h2>
             <p id="dbSyncStatus" class="text-[11px] text-emerald-400"><i class="fa-solid fa-circle text-[7px] mr-1"></i>Conectado ao Supabase</p>
           </div>
-          <button onclick="toggleTestVip()" id="testVipBtn" class="px-3 py-1.5 rounded-xl bg-zinc-800 border border-zinc-700 text-xs font-semibold text-zinc-200">
+          <button type="button" onclick="toggleTestVip()" id="testVipBtn" class="px-3 py-1.5 rounded-xl bg-zinc-800 border border-zinc-700 text-xs font-semibold text-zinc-200">
             Testar: Modo Grátis
           </button>
         </div>
@@ -249,7 +238,7 @@
             <input id="newSeriesFeatured" type="checkbox" checked class="accent-rose-500" />
             Destacar no banner principal da Home
           </label>
-          <button onclick="createSeries()" class="w-full py-2.5 rounded-xl gradient-brand font-bold text-xs text-white">
+          <button type="button" onclick="createSeries()" class="w-full py-2.5 rounded-xl gradient-brand font-bold text-xs text-white">
             Salvar Novelinha
           </button>
         </div>
@@ -269,7 +258,7 @@
             <input id="epIsFreeInput" type="checkbox" checked class="accent-rose-500" />
             Episódio Gratuito (desmarque para exigir VIP)
           </label>
-          <button onclick="addEpisode()" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 font-bold text-xs text-white">
+          <button type="button" onclick="addEpisode()" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 font-bold text-xs text-white">
             Publicar Episódio
           </button>
         </div>
@@ -278,34 +267,32 @@
       </div>
     </main>
 
-    <!-- BARRA INFERIOR -->
     <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md z-30 glass border-t border-zinc-800/90 px-2 py-2 flex justify-around items-center">
-      <button onclick="switchTab('home')" data-tab="home" class="nav-btn flex flex-col items-center gap-1 text-rose-500 px-3 py-1">
+      <button type="button" onclick="switchTab('home')" data-tab="home" class="nav-btn flex flex-col items-center gap-1 text-rose-500 px-3 py-1">
         <i class="fa-solid fa-house text-base"></i>
         <span class="text-[10px] font-semibold">Início</span>
       </button>
-      <button onclick="openLastWatched()" data-tab="player" class="nav-btn flex flex-col items-center gap-1 text-zinc-400 px-3 py-1">
+      <button type="button" onclick="openLastWatched()" data-tab="player" class="nav-btn flex flex-col items-center gap-1 text-zinc-400 px-3 py-1">
         <i class="fa-solid fa-clapperboard text-base"></i>
         <span class="text-[10px] font-semibold">Assistir</span>
       </button>
-      <button onclick="switchTab('profile')" data-tab="profile" class="nav-btn flex flex-col items-center gap-1 text-zinc-400 px-3 py-1">
+      <button type="button" onclick="switchTab('profile')" data-tab="profile" class="nav-btn flex flex-col items-center gap-1 text-zinc-400 px-3 py-1">
         <i class="fa-solid fa-crown text-base"></i>
         <span class="text-[10px] font-semibold">VIP</span>
       </button>
-      <button onclick="switchTab('admin')" data-tab="admin" class="nav-btn flex flex-col items-center gap-1 text-zinc-400 px-3 py-1">
+      <button type="button" onclick="switchTab('admin')" data-tab="admin" class="nav-btn flex flex-col items-center gap-1 text-zinc-400 px-3 py-1">
         <i class="fa-solid fa-sliders text-base"></i>
         <span class="text-[10px] font-semibold">Admin</span>
       </button>
     </nav>
 
-    <!-- PAYWALL VIP -->
     <div id="paywallModal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-end justify-center p-4">
       <div class="bg-zinc-900 border border-zinc-800 rounded-3xl w-full max-w-md p-5 space-y-4">
         <div class="flex items-center justify-between">
           <span class="px-2.5 py-1 rounded-full text-[11px] font-bold gradient-gold text-zinc-950">
             <i class="fa-solid fa-lock mr-1"></i>EPISÓDIO EXCLUSIVO VIP
           </span>
-          <button onclick="closePaywall()" class="w-8 h-8 rounded-full bg-zinc-800 text-zinc-400 flex items-center justify-center">
+          <button type="button" onclick="closePaywall()" class="w-8 h-8 rounded-full bg-zinc-800 text-zinc-400 flex items-center justify-center">
             <i class="fa-solid fa-xmark"></i>
           </button>
         </div>
@@ -314,10 +301,13 @@
           <p class="text-xs text-zinc-400 mt-1">Desbloqueie este e todos os outros episódios da plataforma com um Passe VIP:</p>
         </div>
         <div class="space-y-2.5">
-          <button onclick="selectPlan('weekly', 'Semanal', 10)" class="w-full p-3.5 rounded-2xl bg-zinc-950 border border-zinc-800 hover:border-rose-500 flex items-center justify-between text-left">
+          <button type="button" onclick="selectPlan('weekly', 'Semanal', 10)" class="w-full p-3.5 rounded-2xl bg-zinc-950 border border-zinc-800 hover:border-rose-500 flex items-center justify-between text-left">
             <div>
               <p class="font-bold text-sm text-white">Semanal • 7 dias</p>
               <p class="text-[11px] text-zinc-400">Acesso completo por 1 semana</p>
             </div>
             <span class="font-extrabold text-base text-white">R$ 10</span>
-          </but
+          </button>
+          <button type="button" onclick="selectPlan('monthly', 'Mensal', 30)" class="w-full p-3.5 rounded-2xl bg-rose-500/10 border border-rose-500 flex items-center justify-between text-left">
+            <div>
+              <p class
