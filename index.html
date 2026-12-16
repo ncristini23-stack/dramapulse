@@ -310,4 +310,561 @@
           </button>
           <button type="button" onclick="selectPlan('monthly', 'Mensal', 30)" class="w-full p-3.5 rounded-2xl bg-rose-500/10 border border-rose-500 flex items-center justify-between text-left">
             <div>
-              <p class
+              <p class="font-bold text-sm text-white">Mensal • 30 dias <span class="text-[10px] bg-rose-600 px-1.5 py-0.5 rounded ml-1">TOP</span></p>
+              <p class="text-[11px] text-zinc-300">Maratone todas as novelinhas</p>
+            </div>
+            <span class="font-extrabold text-base text-rose-400">R$ 30</span>
+          </button>
+          <button type="button" onclick="selectPlan('annual', 'Anual', 150)" class="w-full p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/60 flex items-center justify-between text-left">
+            <div>
+              <p class="font-bold text-sm text-amber-300">Anual • 12 meses</p>
+              <p class="text-[11px] text-zinc-300">Melhor custo-benefício (R$ 12,50/mês)</p>
+            </div>
+            <span class="font-extrabold text-base text-amber-400">R$ 150</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div id="episodesDrawer" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-end justify-center">
+      <div class="bg-zinc-900 border-t border-zinc-800 rounded-t-3xl w-full max-w-md p-5 max-h-[75vh] flex flex-col">
+        <div class="flex items-center justify-between pb-3 border-b border-zinc-800">
+          <h3 id="drawerSeriesTitle" class="font-bold text-sm text-white">Episódios</h3>
+          <button type="button" onclick="closeEpisodesDrawer()" class="w-8 h-8 rounded-full bg-zinc-800 text-zinc-300 flex items-center justify-center">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+        <div id="drawerEpisodesGrid" class="grid grid-cols-5 gap-2.5 overflow-y-auto py-4"></div>
+      </div>
+    </div>
+
+    <div id="authModal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+      <div class="bg-zinc-900 border border-zinc-800 rounded-3xl w-full max-w-sm p-5 space-y-4">
+        <div class="flex items-center justify-between">
+          <h3 id="authModalTitle" class="font-extrabold text-base text-white">Entrar na Conta</h3>
+          <button type="button" onclick="closeAuthModal()" class="w-8 h-8 rounded-full bg-zinc-800 text-zinc-400 flex items-center justify-center">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+        <div class="space-y-3">
+          <input id="authNameInput" type="text" placeholder="Seu nome (para cadastro)" class="hidden w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-sm text-white" />
+          <input id="authEmailInput" type="email" placeholder="Seu e-mail" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-sm text-white" />
+          <input id="authPassInput" type="password" placeholder="Sua senha (mín. 6 caracteres)" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-sm text-white" />
+          <button type="button" onclick="handleAuthSubmit()" id="authSubmitBtn" class="w-full py-2.5 rounded-xl gradient-brand font-bold text-sm text-white">
+            Entrar
+          </button>
+          <p id="authFeedbackMsg" class="hidden text-center text-xs text-amber-400 font-semibold"></p>
+          <p class="text-center text-xs text-zinc-400">
+            <span id="authSwitchText">Ainda não tem conta?</span>
+            <button type="button" onclick="toggleAuthMode()" id="authSwitchBtn" class="text-rose-400 font-bold ml-1">Criar conta</button>
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <div id="toast" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-50 bg-zinc-800 border border-zinc-700 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-2xl"></div>
+  </div>
+
+  <script>
+    const ADMIN_PIN = "1234";
+    let isAdminUnlocked = false;
+    let isSignupMode = false;
+    let currentUser = null;
+    let isVip = false;
+    let activePlanName = "Gratuito";
+    let hlsInstance = null;
+
+    let catalog = [
+      {
+        id: "demo-1",
+        title: "O Herdeiro é um Mago Divino",
+        synopsis: "Humilhado por sua própria família, ele desperta o poder ancestral oculto e muda o destino do reino.",
+        cover_url: "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=600&q=80",
+        tags: ["Fantasia", "Ação", "Reviravolta"],
+        free_episodes_count: 3,
+        is_featured: true,
+        episodes: [
+          { id: "ep-1", episode_number: 1, title: "O Despertar", video_url: "", is_free: true },
+          { id: "ep-2", episode_number: 2, title: "A Humilhação no Salão", video_url: "", is_free: true },
+          { id: "ep-3", episode_number: 3, title: "O Selo Rompido", video_url: "", is_free: true },
+          { id: "ep-4", episode_number: 4, title: "A Vingança Começa", video_url: "", is_free: false }
+        ]
+      }
+    ];
+
+    let activeSeries = catalog[0];
+    let activeEpisode = catalog[0].episodes[0];
+
+    async function initApp() {
+      try {
+        if (sb) {
+          const { data: { session } } = await sb.auth.getSession();
+          if (session && session.user) await loadUserProfile(session.user);
+          await fetchCatalogFromSupabase();
+        }
+      } catch (e) {
+        console.error(e);
+      }
+      renderAll();
+    }
+
+    async function fetchCatalogFromSupabase() {
+      if (!sb) return;
+      const { data: seriesData, error } = await sb
+        .from("series")
+        .select("*, episodes(*)")
+        .order("created_at", { ascending: false });
+
+      if (!error && seriesData && seriesData.length > 0) {
+        catalog = seriesData.map(s => ({
+          ...s,
+          episodes: (s.episodes || []).sort((a, b) => a.episode_number - b.episode_number)
+        }));
+        activeSeries = catalog[0];
+        activeEpisode = activeSeries.episodes[0] || null;
+      }
+    }
+
+    async function loadUserProfile(user) {
+      currentUser = user;
+      document.getElementById("profileName").textContent = (user.user_metadata && user.user_metadata.full_name) || user.email.split("@")[0];
+      document.getElementById("profileEmail").textContent = user.email;
+      document.getElementById("authBtnHeader").textContent = "Sair";
+      document.getElementById("authBtnHeader").onclick = logoutUser;
+      document.getElementById("profileAuthBtn").textContent = "Sair";
+      document.getElementById("profileAuthBtn").onclick = logoutUser;
+
+      if (sb) {
+        const { data } = await sb.from("profiles").select("*").eq("id", user.id).single();
+        if (data) {
+          const validVip = data.vip_plan !== "free" && (!data.vip_expires_at || new Date(data.vip_expires_at) > new Date());
+          isVip = validVip;
+          activePlanName = validVip ? data.vip_plan.toUpperCase() : "Gratuito";
+          updateVipUI();
+        }
+      }
+    }
+
+    function updateVipUI() {
+      const badge = document.getElementById("vipBadgeHeader");
+      const planTag = document.getElementById("planTag");
+      const planDesc = document.getElementById("planDesc");
+      if (isVip) {
+        badge.classList.remove("hidden");
+        planTag.textContent = "VIP ATIVO (" + activePlanName + ")";
+        planTag.className = "px-2.5 py-0.5 rounded-full text-xs font-bold gradient-gold text-zinc-950";
+        planDesc.textContent = "Todos os episódios da plataforma estão liberados para você!";
+      } else {
+        badge.classList.add("hidden");
+        planTag.textContent = "Plano Gratuito";
+        planTag.className = "px-2.5 py-0.5 rounded-full text-xs font-bold bg-zinc-800 text-zinc-300";
+        planDesc.textContent = "Assine o Passe VIP para desbloquear todos os episódios sem limites.";
+      }
+    }
+
+    function renderAll() {
+      renderFeatured();
+      renderCatalog();
+      renderAdminPanel();
+    }
+
+    function renderFeatured() {
+      const feat = catalog.find(s => s.is_featured) || catalog[0];
+      const box = document.getElementById("featuredBanner");
+      if (!feat) { box.innerHTML = ""; return; }
+      box.innerHTML = `
+        <div onclick="playSeries('${feat.id}', 1)" class="relative rounded-2xl overflow-hidden aspect-[16/10] bg-zinc-900 border border-zinc-800 cursor-pointer group">
+          <img src="${feat.cover_url || 'https://images.unsplash.com/photo-1536440136628-849c177e76a1?w=600'}" class="w-full h-full object-cover group-hover:scale-105 transition duration-500" />
+          <div class="absolute inset-0 bg-gradient-to-t from-zinc-950 via-zinc-950/40 to-transparent"></div>
+          <div class="absolute bottom-3 left-3 right-3 flex items-end justify-between gap-2">
+            <div>
+              <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-rose-600 text-white uppercase">Em Destaque</span>
+              <h2 class="font-extrabold text-base text-white mt-1 leading-tight">${feat.title}</h2>
+              <p class="text-[11px] text-zinc-300 line-clamp-1 mt-0.5">${feat.synopsis || ''}</p>
+            </div>
+            <div class="w-10 h-10 rounded-full gradient-brand flex items-center justify-center shrink-0 shadow-lg">
+              <i class="fa-solid fa-play text-white text-xs ml-0.5"></i>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderCatalog() {
+      const q = document.getElementById("searchInput").value.toLowerCase().trim();
+      const filtered = catalog.filter(s =>
+        s.title.toLowerCase().includes(q) ||
+        (s.tags || []).some(t => t.toLowerCase().includes(q))
+      );
+
+      const container = document.getElementById("catalogSections");
+      if (filtered.length === 0) {
+        container.innerHTML = `<p class="text-center text-xs text-zinc-500 py-8">Nenhuma novelinha encontrada.</p>`;
+        return;
+      }
+
+      container.innerHTML = `
+        <div>
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="font-bold text-sm text-white">Catálogo Completo</h3>
+            <span class="text-[11px] text-zinc-400">${filtered.length} título(s)</span>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            ${filtered.map(s => `
+              <div onclick="playSeries('${s.id}', 1)" class="cursor-pointer group">
+                <div class="relative aspect-[3/4] rounded-xl overflow-hidden bg-zinc-900 border border-zinc-800 mb-1.5">
+                  <img src="${s.cover_url || 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=400'}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" />
+                  <span class="absolute top-2 left-2 px-1.5 py-0.5 rounded bg-black/70 backdrop-blur text-[10px] font-bold text-emerald-400">
+                    ${s.free_episodes_count || 3} Eps Grátis
+                  </span>
+                  <span class="absolute bottom-2 right-2 px-1.5 py-0.5 rounded bg-black/70 backdrop-blur text-[10px] text-zinc-200">
+                    ${(s.episodes || []).length} Eps
+                  </span>
+                </div>
+                <h4 class="font-bold text-xs text-white line-clamp-1">${s.title}</h4>
+                <p class="text-[10px] text-zinc-400 line-clamp-1">${(s.tags || []).join(" • ")}</p>
+              </div>
+            `).join("")}
+          </div>
+        </div>
+      `;
+    }
+
+    function playSeries(seriesId, epNumber) {
+      const s = catalog.find(item => item.id === seriesId);
+      if (!s) return;
+      activeSeries = s;
+
+      const eps = s.episodes || [];
+      const ep = eps.find(e => e.episode_number === epNumber) || eps[0];
+      if (!ep) {
+        showToast("Esta novelinha ainda não tem episódios cadastrados.");
+        return;
+      }
+
+      const unlocked = isVip || ep.is_free || ep.episode_number <= (s.free_episodes_count || 3);
+      if (!unlocked) {
+        document.getElementById("paywallModal").classList.remove("hidden");
+        return;
+      }
+
+      activeEpisode = ep;
+      switchTab("player");
+
+      document.getElementById("playerSeriesTitle").textContent = s.title;
+      document.getElementById("playerEpLabel").textContent = `Episódio ${ep.episode_number}${ep.title ? ' • ' + ep.title : ''}`;
+      document.getElementById("playerEpSynopsis").textContent = s.synopsis || "";
+
+      const badge = document.getElementById("playerEpBadge");
+      if (ep.is_free || ep.episode_number <= (s.free_episodes_count || 3)) {
+        badge.textContent = "GRÁTIS";
+        badge.className = "px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30";
+      } else {
+        badge.textContent = "VIP DESBLOQUEADO";
+        badge.className = "px-2 py-0.5 rounded text-[10px] font-bold gradient-gold text-zinc-950";
+      }
+
+      const video = document.getElementById("videoPlayer");
+      const fallback = document.getElementById("videoFallback");
+      document.getElementById("pauseOverlay").classList.add("hidden");
+
+      if (hlsInstance) { hlsInstance.destroy(); hlsInstance = null; }
+
+      if (ep.video_url && ep.video_url.trim() !== "") {
+        fallback.classList.add("hidden");
+        video.classList.remove("hidden");
+
+        if (ep.video_url.includes(".m3u8") && window.Hls && Hls.isSupported()) {
+          hlsInstance = new Hls();
+          hlsInstance.loadSource(ep.video_url.trim());
+          hlsInstance.attachMedia(video);
+          hlsInstance.on(Hls.Events.MANIFEST_PARSED, () => video.play().catch(() => {}));
+        } else {
+          video.src = ep.video_url.trim();
+          video.play().catch(() => {});
+        }
+      } else {
+        video.pause();
+        video.classList.add("hidden");
+        fallback.classList.remove("hidden");
+        document.getElementById("fallbackTitle").textContent = `${s.title} — Ep. ${ep.episode_number}`;
+      }
+    }
+
+    function openLastWatched() {
+      if (activeSeries && activeEpisode) playSeries(activeSeries.id, activeEpisode.episode_number);
+      else if (catalog[0]) playSeries(catalog[0].id, 1);
+    }
+
+    function togglePlayPause() {
+      const video = document.getElementById("videoPlayer");
+      if (video.classList.contains("hidden")) return;
+      if (video.paused) {
+        video.play();
+        document.getElementById("pauseOverlay").classList.add("hidden");
+      } else {
+        video.pause();
+        document.getElementById("pauseOverlay").classList.remove("hidden");
+      }
+    }
+
+    function nextEpisode() {
+      if (!activeSeries || !activeEpisode) return;
+      const nextNum = activeEpisode.episode_number + 1;
+      const exists = (activeSeries.episodes || []).find(e => e.episode_number === nextNum);
+      if (exists) playSeries(activeSeries.id, nextNum);
+      else showToast("Você chegou ao último episódio disponível!");
+    }
+
+    function openEpisodesDrawer() {
+      if (!activeSeries) return;
+      document.getElementById("drawerSeriesTitle").textContent = `${activeSeries.title} (${(activeSeries.episodes || []).length} eps)`;
+      const grid = document.getElementById("drawerEpisodesGrid");
+      grid.innerHTML = (activeSeries.episodes || []).map(ep => {
+        const locked = !isVip && !ep.is_free && ep.episode_number > (activeSeries.free_episodes_count || 3);
+        const current = activeEpisode && activeEpisode.id === ep.id;
+        return `
+          <button type="button" onclick="closeEpisodesDrawer(); playSeries('${activeSeries.id}', ${ep.episode_number})"
+            class="h-11 rounded-xl font-bold text-xs flex items-center justify-center relative border ${current ? 'gradient-brand text-white border-rose-400' : 'bg-zinc-950 text-zinc-200 border-zinc-800'}">
+            ${ep.episode_number}
+            ${locked ? '<i class="fa-solid fa-lock text-[9px] text-amber-400 absolute top-1 right-1"></i>' : ''}
+          </button>
+        `;
+      }).join("");
+      document.getElementById("episodesDrawer").classList.remove("hidden");
+    }
+
+    function closeEpisodesDrawer() { document.getElementById("episodesDrawer").classList.add("hidden"); }
+    function closePaywall() { document.getElementById("paywallModal").classList.add("hidden"); }
+
+    function selectPlan(planKey, label, price) {
+      closePaywall();
+      showToast(`Plano ${label} (R$ ${price}) selecionado!`);
+    }
+
+    function toggleLike() {
+      const icon = document.getElementById("likeIcon");
+      icon.classList.toggle("text-rose-500");
+      icon.classList.toggle("text-white");
+    }
+
+    const vidEl = document.getElementById("videoPlayer");
+    vidEl.addEventListener("timeupdate", () => {
+      if (!vidEl.duration) return;
+      document.getElementById("seekBar").value = (vidEl.currentTime / vidEl.duration) * 100;
+      document.getElementById("currentTimeLabel").textContent = formatTime(vidEl.currentTime);
+      document.getElementById("durationLabel").textContent = formatTime(vidEl.duration);
+    });
+    function seekVideo(val) {
+      if (vidEl.duration) vidEl.currentTime = (val / 100) * vidEl.duration;
+    }
+    function formatTime(sec) {
+      const m = Math.floor(sec / 60);
+      const s = Math.floor(sec % 60);
+      return `${m}:${s < 10 ? '0' : ''}${s}`;
+    }
+
+    function openAuthModal() {
+      document.getElementById("authFeedbackMsg").classList.add("hidden");
+      document.getElementById("authModal").classList.remove("hidden");
+    }
+    function closeAuthModal() { document.getElementById("authModal").classList.add("hidden"); }
+
+    function toggleAuthMode() {
+      isSignupMode = !isSignupMode;
+      document.getElementById("authFeedbackMsg").classList.add("hidden");
+      document.getElementById("authModalTitle").textContent = isSignupMode ? "Criar Nova Conta" : "Entrar na Conta";
+      document.getElementById("authSubmitBtn").textContent = isSignupMode ? "Cadastrar" : "Entrar";
+      document.getElementById("authSwitchText").textContent = isSignupMode ? "Já possui uma conta?" : "Ainda não tem conta?";
+      document.getElementById("authSwitchBtn").textContent = isSignupMode ? "Fazer login" : "Criar conta";
+      document.getElementById("authNameInput").classList.toggle("hidden", !isSignupMode);
+    }
+
+    async function handleAuthSubmit() {
+      const btn = document.getElementById("authSubmitBtn");
+      const msgBox = document.getElementById("authFeedbackMsg");
+      msgBox.classList.remove("hidden");
+
+      if (!sb) {
+        msgBox.textContent = "Erro de conexão com o banco. Recarregue a página.";
+        return;
+      }
+
+      const email = document.getElementById("authEmailInput").value.trim();
+      const password = document.getElementById("authPassInput").value.trim();
+      const fullName = document.getElementById("authNameInput").value.trim();
+
+      if (!email || !password) {
+        msgBox.textContent = "Digite seu e-mail e sua senha.";
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = "Aguarde...";
+      msgBox.textContent = "Conectando ao servidor...";
+
+      try {
+        if (isSignupMode) {
+          const { data, error } = await sb.auth.signUp({
+            email,
+            password,
+            options: { data: { full_name: fullName } }
+          });
+          if (error) {
+            msgBox.textContent = error.message;
+          } else {
+            msgBox.textContent = "Conta criada com sucesso!";
+            showToast("Conta criada com sucesso!");
+            if (data.user) await loadUserProfile(data.user);
+            closeAuthModal();
+          }
+        } else {
+          const { data, error } = await sb.auth.signInWithPassword({ email, password });
+          if (error) {
+            msgBox.textContent = "E-mail ou senha incorretos (" + error.message + ")";
+          } else {
+            msgBox.textContent = "Login realizado!";
+            showToast("Bem-vindo de volta!");
+            if (data.user) await loadUserProfile(data.user);
+            closeAuthModal();
+          }
+        }
+      } catch (err) {
+        msgBox.textContent = "Falha de rede: verifique sua conexão 4G/Wi-Fi.";
+      } finally {
+        btn.disabled = false;
+        btn.textContent = isSignupMode ? "Cadastrar" : "Entrar";
+      }
+    }
+
+    async function logoutUser() {
+      if (sb) await sb.auth.signOut();
+      currentUser = null;
+      isVip = false;
+      document.getElementById("profileName").textContent = "Visitante";
+      document.getElementById("profileEmail").textContent = "Faça login para sincronizar sua assinatura";
+      document.getElementById("authBtnHeader").textContent = "Entrar";
+      document.getElementById("authBtnHeader").onclick = openAuthModal;
+      document.getElementById("profileAuthBtn").textContent = "Entrar";
+      document.getElementById("profileAuthBtn").onclick = openAuthModal;
+      updateVipUI();
+      showToast("Você saiu da conta.");
+    }
+
+    function unlockAdmin() {
+      const pin = document.getElementById("adminPinInput").value;
+      if (pin === ADMIN_PIN) {
+        isAdminUnlocked = true;
+        document.getElementById("adminLockScreen").classList.add("hidden");
+        document.getElementById("adminDashboard").classList.remove("hidden");
+        renderAdminPanel();
+      } else {
+        showToast("Senha incorreta!");
+      }
+    }
+
+    function toggleTestVip() {
+      isVip = !isVip;
+      activePlanName = isVip ? "TESTE VIP" : "Gratuito";
+      document.getElementById("testVipBtn").textContent = isVip ? "Testar: VIP Ativo" : "Testar: Modo Grátis";
+      updateVipUI();
+      showToast(isVip ? "Simulando assinante VIP" : "Simulando usuário gratuito");
+    }
+
+    async function createSeries() {
+      const title = document.getElementById("newSeriesTitle").value.trim();
+      const synopsis = document.getElementById("newSeriesSynopsis").value.trim();
+      const cover_url = document.getElementById("newSeriesCover").value.trim();
+      const tags = document.getElementById("newSeriesTags").value.split(",").map(t => t.trim()).filter(Boolean);
+      const free_episodes_count = parseInt(document.getElementById("newSeriesFreeCount").value) || 3;
+      const is_featured = document.getElementById("newSeriesFeatured").checked;
+
+      if (!title) return showToast("Digite o título da novelinha.");
+
+      if (sb) {
+        const { error } = await sb.from("series").insert([{
+          title, synopsis, cover_url, tags, free_episodes_count, is_featured
+        }]).select().single();
+
+        if (error) {
+          showToast("Erro ao salvar: verifique se is_admin está true no Supabase.");
+          return;
+        }
+        await fetchCatalogFromSupabase();
+      }
+
+      document.getElementById("newSeriesTitle").value = "";
+      document.getElementById("newSeriesSynopsis").value = "";
+      document.getElementById("newSeriesCover").value = "";
+      renderAll();
+      showToast("Novelinha publicada com sucesso!");
+    }
+
+    async function addEpisode() {
+      const series_id = document.getElementById("epSeriesSelect").value;
+      const episode_number = parseInt(document.getElementById("epNumberInput").value) || 1;
+      const title = document.getElementById("epTitleInput").value.trim();
+      const video_url = document.getElementById("epVideoUrlInput").value.trim();
+      const is_free = document.getElementById("epIsFreeInput").checked;
+
+      if (!series_id || !video_url) return showToast("Selecione a novelinha e cole o link do vídeo.");
+
+      if (sb) {
+        const { error } = await sb.from("episodes").insert([{
+          series_id, episode_number, title, video_url, is_free
+        }]);
+        if (error) return showToast("Erro ao publicar episódio: " + error.message);
+        await fetchCatalogFromSupabase();
+      }
+
+      document.getElementById("epNumberInput").value = episode_number + 1;
+      document.getElementById("epTitleInput").value = "";
+      document.getElementById("epVideoUrlInput").value = "";
+      renderAll();
+      showToast(`Episódio ${episode_number} publicado!`);
+    }
+
+    function renderAdminPanel() {
+      const select = document.getElementById("epSeriesSelect");
+      select.innerHTML = catalog.map(s => `<option value="${s.id}">${s.title}</option>`).join("");
+
+      const list = document.getElementById("adminSeriesList");
+      list.innerHTML = catalog.map(s => `
+        <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-3 flex items-center justify-between">
+          <div>
+            <p class="font-bold text-xs text-white">${s.title}</p>
+            <p class="text-[11px] text-zinc-400">${(s.episodes || []).length} episódio(s) • ${s.free_episodes_count} grátis</p>
+          </div>
+          <button type="button" onclick="playSeries('${s.id}', 1)" class="px-3 py-1.5 rounded-lg bg-zinc-800 text-xs text-rose-400 font-semibold">
+            Abrir
+          </button>
+        </div>
+      `).join("");
+    }
+
+    function switchTab(tabName) {
+      document.querySelectorAll(".tab-content").forEach(el => el.classList.add("hidden"));
+      document.getElementById(`tab-${tabName}`).classList.remove("hidden");
+
+      if (tabName !== "player") {
+        document.getElementById("videoPlayer").pause();
+      }
+
+      document.querySelectorAll(".nav-btn").forEach(btn => {
+        const active = btn.dataset.tab === tabName;
+        btn.classList.toggle("text-rose-500", active);
+        btn.classList.toggle("text-zinc-400", !active);
+      });
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.remove("hidden");
+      setTimeout(() => t.classList.add("hidden"), 3200);
+    }
+
+    initApp();
+  </script>
+</body>
+</html>
