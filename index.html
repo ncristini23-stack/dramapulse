@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>DramaPulse — Novelinhas Verticais & Doramas</title>
+  <meta name="theme-color" content="#09090b" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <style>
+    * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
+    body { background-color: #09090b; color: #fafafa; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; overflow-x: hidden; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .glass { background: rgba(24, 24, 27, 0.78); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+    .gradient-brand { background: linear-gradient(135deg, #f43f5e 0%, #e11d48 50%, #9333ea 100%); }
+    .gradient-gold { background: linear-gradient(135deg, #fbbf24 0%, #d97706 100%); }
+  </style>
+</head>
+<body class="min-h-screen pb-20 select-none">
+
+  <script>
+    const SUPABASE_URL = "https://hkusbaqcqxufzyqxrarw.supabase.co";
+    // COLE SUA CHAVE PUBLICÁVEL (sb_publishable_...) NO LUGAR DO TEXTO ABAIXO:
+    const SUPABASE_ANON_KEY = "sb_publishable_0_6Qg9Y7ljs7Gd7Gs-D5Uw_JlPJP8SR";
+
+    const sb = (SUPABASE_ANON_KEY && !SUPABASE_ANON_KEY.includes("COLE_SUA"))
+      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+      : null;
+  </script>
+
+  <div id="app" class="max-w-md mx-auto min-h-screen bg-zinc-950 relative shadow-2xl border-x border-zinc-900">
+
+    <!-- TOP BAR -->
+    <header id="topBar" class="sticky top-0 z-30 glass border-b border-zinc-800/80 px-4 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-2">
+        <div class="w-8 h-8 rounded-lg gradient-brand flex items-center justify-center shadow-lg shadow-rose-600/30">
+          <i class="fa-solid fa-play text-white text-xs"></i>
+        </div>
+        <span class="font-extrabold text-lg tracking-tight bg-gradient-to-r from-white to-zinc-400 bg-clip-text text-transparent">DramaPulse</span>
+      </div>
+      <div class="flex items-center gap-2">
+        <span id="vipBadgeHeader" class="hidden px-2.5 py-1 rounded-full text-[11px] font-bold gradient-gold text-zinc-950 shadow">
+          <i class="fa-solid fa-crown mr-1"></i>VIP
+        </span>
+        <button onclick="openAuthModal()" id="authBtnHeader" class="px-3 py-1.5 rounded-full text-xs font-semibold bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700 transition">
+          Entrar
+        </button>
+      </div>
+    </header>
+
+    <!-- TAB 1: INÍCIO -->
+    <main id="tab-home" class="tab-content">
+      <div class="px-4 pt-3 pb-2">
+        <div class="relative">
+          <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-500 text-xs"></i>
+          <input id="searchInput" type="text" oninput="renderCatalog()" placeholder="Buscar novelinha, CEO, vingança, magia..."
+            class="w-full bg-zinc-900 border border-zinc-800 rounded-xl pl-9 pr-4 py-2.5 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-rose-500 transition" />
+        </div>
+      </div>
+      <div id="featuredBanner" class="px-4 py-2"></div>
+      <div id="catalogSections" class="space-y-6 px-4 pt-2 pb-6"></div>
+    </main>
+
+    <!-- TAB 2: PLAYER VERTICAL -->
+    <main id="tab-player" class="tab-content hidden fixed inset-0 z-40 bg-black max-w-md mx-auto">
+      <div class="relative w-full h-full flex flex-col justify-between overflow-hidden">
+        <video id="videoPlayer" playsinline webkit-playsinline class="absolute inset-0 w-full h-full object-cover bg-zinc-950" onclick="togglePlayPause()"></video>
+
+        <div id="videoFallback" class="hidden absolute inset-0 flex flex-col items-center justify-center p-6 text-center bg-gradient-to-b from-rose-950/60 via-zinc-950 to-zinc-950">
+          <div class="w-16 h-16 rounded-2xl gradient-brand flex items-center justify-center mb-4 shadow-xl">
+            <i class="fa-solid fa-film text-2xl text-white"></i>
+          </div>
+          <p id="fallbackTitle" class="font-bold text-lg text-white mb-1"></p>
+          <p id="fallbackSub" class="text-xs text-zinc-400 max-w-xs">Episódio de demonstração. Adicione o link .m3u8 do Bunny.net no Painel Admin para exibir o vídeo real.</p>
+        </div>
+
+        <div class="relative z-10 p-4 bg-gradient-to-b from-black/80 via-black/30 to-transparent flex items-center justify-between">
+          <button onclick="switchTab('home')" class="w-9 h-9 rounded-full bg-black/50 backdrop-blur flex items-center justify-center text-white border border-white/10">
+            <i class="fa-solid fa-chevron-left text-sm"></i>
+          </button>
+          <div class="text-center flex-1 px-2">
+            <h2 id="playerSeriesTitle" class="text-sm font-bold text-white truncate">Título da Série</h2>
+            <p id="playerEpLabel" class="text-[11px] text-rose-400 font-semibold">Episódio 1</p>
+          </div>
+          <button onclick="openEpisodesDrawer()" class="px-3 py-1.5 rounded-full bg-black/50 backdrop-blur text-xs font-semibold text-white border border-white/15">
+            <i class="fa-solid fa-list-ol mr-1 text-rose-400"></i>Eps
+          </button>
+        </div>
+
+        <div id="pauseOverlay" onclick="togglePlayPause()" class="hidden relative z-10 mx-auto my-auto w-16 h-16 rounded-full bg-black/55 backdrop-blur flex items-center justify-center border border-white/20 cursor-pointer">
+          <i class="fa-solid fa-play text-white text-2xl ml-1"></i>
+        </div>
+
+        <div class="relative z-10 p-4 pb-6 bg-gradient-to-t from-black/95 via-black/60 to-transparent">
+          <div class="flex items-end justify-between gap-3 mb-3">
+            <div class="flex-1">
+              <div class="flex items-center gap-2 mb-1">
+                <span id="playerEpBadge" class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">GRÁTIS</span>
+                <span class="px-2 py-0.5 rounded text-[10px] font-semibold bg-white/10 text-zinc-300">HD • Bunny CDN</span>
+              </div>
+              <p id="playerEpSynopsis" class="text-xs text-zinc-300 line-clamp-2"></p>
+            </div>
+
+            <div class="flex flex-col items-center gap-4">
+              <button onclick="toggleLike()" class="flex flex-col items-center gap-1">
+                <div class="w-10 h-10 rounded-full bg-zinc-900/80 border border-white/10 flex items-center justify-center">
+                  <i id="likeIcon" class="fa-solid fa-heart text-white text-base"></i>
+                </div>
+                <span class="text-[10px] font-semibold text-zinc-300">1.4k</span>
+              </button>
+              <button onclick="openEpisodesDrawer()" class="flex flex-col items-center gap-1">
+                <div class="w-10 h-10 rounded-full bg-zinc-900/80 border border-white/10 flex items-center justify-center">
+                  <i class="fa-solid fa-layer-group text-white text-base"></i>
+                </div>
+                <span class="text-[10px] font-semibold text-zinc-300">Lista</span>
+              </button>
+              <button onclick="nextEpisode()" class="flex flex-col items-center gap-1">
+                <div class="w-10 h-10 rounded-full gradient-brand flex items-center justify-center shadow-lg">
+                  <i class="fa-solid fa-forward-step text-white text-base"></i>
+                </div>
+                <span class="text-[10px] font-semibold text-rose-300">Próx</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2 text-[10px] text-zinc-400">
+            <span id="currentTimeLabel">0:00</span>
+            <input id="seekBar" type="range" min="0" max="100" value="0" oninput="seekVideo(this.value)"
+              class="flex-1 h-1 bg-zinc-700 rounded-lg appearance-none cursor-pointer accent-rose-500" />
+            <span id="durationLabel">0:00</span>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- TAB 3: PERFIL & VIP -->
+    <main id="tab-profile" class="tab-content hidden p-4 space-y-5">
+      <div class="bg-zinc-900/90 border border-zinc-800 rounded-2xl p-4 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-12 h-12 rounded-full gradient-brand flex items-center justify-center text-lg font-bold text-white">
+            <i class="fa-solid fa-user"></i>
+          </div>
+          <div>
+            <h3 id="profileName" class="font-bold text-sm text-white">Visitante</h3>
+            <p id="profileEmail" class="text-xs text-zinc-400">Faça login para sincronizar sua assinatura</p>
+          </div>
+        </div>
+        <button id="profileAuthBtn" onclick="openAuthModal()" class="px-3 py-1.5 rounded-xl bg-rose-600 text-xs font-bold text-white">
+          Entrar
+        </button>
+      </div>
+
+      <div class="rounded-2xl p-4 border border-zinc-800 bg-gradient-to-br from-zinc-900 to-zinc-950">
+        <div class="flex items-center justify-between mb-1">
+          <span class="text-xs uppercase tracking-wider text-zinc-400 font-semibold">Status do Plano</span>
+          <span id="planTag" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-zinc-800 text-zinc-300">Plano Gratuito</span>
+        </div>
+        <p id="planDesc" class="text-xs text-zinc-400 mt-1">Assine o Passe VIP para desbloquear todos os episódios de todas as novelinhas sem limites.</p>
+      </div>
+
+      <div class="space-y-3">
+        <h4 class="font-bold text-sm text-white flex items-center gap-2">
+          <i class="fa-solid fa-crown text-amber-400"></i> Escolha seu Passe VIP
+        </h4>
+
+        <div onclick="selectPlan('weekly', 'Semanal', 10)" class="cursor-pointer bg-zinc-900 hover:bg-zinc-800/90 border border-zinc-800 hover:border-rose-500/60 rounded-2xl p-4 flex items-center justify-between transition">
+          <div>
+            <p class="font-bold text-white text-sm">Passe Semanal</p>
+            <p class="text-xs text-zinc-400">7 dias de acesso total liberado</p>
+          </div>
+          <div class="text-right">
+            <span class="text-lg font-extrabold text-white">R$ 10</span>
+            <span class="block text-[10px] text-zinc-400">/semana</span>
+          </div>
+        </div>
+
+        <div onclick="selectPlan('monthly', 'Mensal', 30)" class="cursor-pointer bg-zinc-900 hover:bg-zinc-800/90 border border-rose-500/50 rounded-2xl p-4 flex items-center justify-between relative overflow-hidden transition">
+          <span class="absolute top-0 right-0 bg-rose-600 text-[9px] font-bold px-2 py-0.5 rounded-bl-lg uppercase">Mais Popular</span>
+          <div>
+            <p class="font-bold text-white text-sm">Passe Mensal</p>
+            <p class="text-xs text-zinc-400">30 dias ilimitados em Full HD</p>
+          </div>
+          <div class="text-right">
+            <span class="text-lg font-extrabold text-rose-400">R$ 30</span>
+            <span class="block text-[10px] text-zinc-400">/mês</span>
+          </div>
+        </div>
+
+        <div onclick="selectPlan('annual', 'Anual', 150)" class="cursor-pointer bg-gradient-to-r from-amber-500/15 to-rose-500/15 border border-amber-500/50 rounded-2xl p-4 flex items-center justify-between relative overflow-hidden transition">
+          <span class="absolute top-0 right-0 gradient-gold text-zinc-950 text-[9px] font-extrabold px-2 py-0.5 rounded-bl-lg uppercase">Economize 58%</span>
+          <div>
+            <p class="font-bold text-amber-300 text-sm">Passe Anual VIP</p>
+            <p class="text-xs text-zinc-300">12 meses completos (equivale a R$ 12,50/mês)</p>
+          </div>
+          <div class="text-right">
+            <span class="text-lg font-extrabold text-amber-400">R$ 150</span>
+            <span class="block text-[10px] text-zinc-300">/ano</span>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- TAB 4: PAINEL ADMIN (CMS) -->
+    <main id="tab-admin" class="tab-content hidden p-4 space-y-5">
+      <div id="adminLockScreen" class="bg-zinc-900 border border-zinc-800 rounded-2xl p-6 text-center space-y-4 mt-6">
+        <div class="w-12 h-12 rounded-2xl bg-rose-500/15 text-rose-400 flex items-center justify-center mx-auto text-xl">
+          <i class="fa-solid fa-shield-halved"></i>
+        </div>
+        <div>
+          <h3 class="font-bold text-base text-white">Área Restrita do Criador</h3>
+          <p class="text-xs text-zinc-400 mt-1">Digite sua senha de administrador para gerenciar novelinhas e episódios.</p>
+        </div>
+        <input id="adminPinInput" type="password" placeholder="Senha Admin (padrão: 1234)"
+          class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-4 py-2.5 text-sm text-center text-white focus:outline-none focus:border-rose-500" />
+        <button onclick="unlockAdmin()" class="w-full py-2.5 rounded-xl gradient-brand font-bold text-sm text-white shadow-lg">
+          Desbloquear Painel
+        </button>
+      </div>
+
+      <div id="adminDashboard" class="hidden space-y-5">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="font-extrabold text-base text-white">Painel CMS</h2>
+            <p id="dbSyncStatus" class="text-[11px] text-emerald-400"><i class="fa-solid fa-circle text-[7px] mr-1"></i>Conectado ao Supabase</p>
+          </div>
+          <button onclick="toggleTestVip()" id="testVipBtn" class="px-3 py-1.5 rounded-xl bg-zinc-800 border border-zinc-700 text-xs font-semibold text-zinc-200">
+            Testar: Modo Grátis
+          </button>
+        </div>
+
+        <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 space-y-3">
+          <h3 class="font-bold text-sm text-white"><i class="fa-solid fa-plus-circle text-rose-500 mr-1.5"></i>Cadastrar Novelinha</h3>
+          <input id="newSeriesTitle" type="text" placeholder="Título (ex: O Herdeiro é um Mago Divino)"
+            class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-white" />
+          <textarea id="newSeriesSynopsis" rows="2" placeholder="Sinopse curta da história..."
+            class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-white"></textarea>
+          <input id="newSeriesCover" type="text" placeholder="URL da Capa (Thumbnail URL do Bunny.net ou imagem)"
+            class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-white" />
+          <div class="grid grid-cols-2 gap-2">
+            <input id="newSeriesTags" type="text" placeholder="Tags (ex: Fantasia, Ação)"
+              class="bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-white" />
+            <input id="newSeriesFreeCount" type="number" value="3" min="1" max="20" placeholder="Eps grátis"
+              class="bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-white" />
+          </div>
+          <label class="flex items-center gap-2 text-xs text-zinc-300">
+            <input id="newSeriesFeatured" type="checkbox" checked class="accent-rose-500" />
+            Destacar no banner principal da Home
+          </label>
+          <button onclick="createSeries()" class="w-full py-2.5 rounded-xl gradient-brand font-bold text-xs text-white">
+            Salvar Novelinha
+          </button>
+        </div>
+
+        <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 space-y-3">
+          <h3 class="font-bold text-sm text-white"><i class="fa-solid fa-video text-rose-500 mr-1.5"></i>Adicionar Episódio (Link Bunny.net)</h3>
+          <select id="epSeriesSelect" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-white"></select>
+          <div class="grid grid-cols-3 gap-2">
+            <input id="epNumberInput" type="number" value="1" min="1" placeholder="Nº Ep"
+              class="bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-white" />
+            <input id="epTitleInput" type="text" placeholder="Título do Ep"
+              class="col-span-2 bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-white" />
+          </div>
+          <input id="epVideoUrlInput" type="text" placeholder="Cole a HLS Playlist URL (.m3u8) do Bunny.net"
+            class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-white" />
+          <label class="flex items-center gap-2 text-xs text-zinc-300">
+            <input id="epIsFreeInput" type="checkbox" checked class="accent-rose-500" />
+            Episódio Gratuito (desmarque para exigir VIP)
+          </label>
+          <button onclick="addEpisode()" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 font-bold text-xs text-white">
+            Publicar Episódio
+          </button>
+        </div>
+
+        <div id="adminSeriesList" class="space-y-3"></div>
+      </div>
+    </main>
+
+    <!-- BARRA INFERIOR -->
+    <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md z-30 glass border-t border-zinc-800/90 px-2 py-2 flex justify-around items-center">
+      <button onclick="switchTab('home')" data-tab="home" class="nav-btn flex flex-col items-center gap-1 text-rose-500 px-3 py-1">
+        <i class="fa-solid fa-house text-base"></i>
+        <span class="text-[10px] font-semibold">Início</span>
+      </button>
+      <button onclick="openLastWatched()" data-tab="player" class="nav-btn flex flex-col items-center gap-1 text-zinc-400 px-3 py-1">
+        <i class="fa-solid fa-clapperboard text-base"></i>
+        <span class="text-[10px] font-semibold">Assistir</span>
+      </button>
+      <button onclick="switchTab('profile')" data-tab="profile" class="nav-btn flex flex-col items-center gap-1 text-zinc-400 px-3 py-1">
+        <i class="fa-solid fa-crown text-base"></i>
+        <span class="text-[10px] font-semibold">VIP</span>
+      </button>
+      <button onclick="switchTab('admin')" data-tab="admin" class="nav-btn flex flex-col items-center gap-1 text-zinc-400 px-3 py-1">
+        <i class="fa-solid fa-sliders text-base"></i>
+        <span class="text-[10px] font-semibold">Admin</span>
+      </button>
+    </nav>
+
+    <!-- PAYWALL VIP -->
+    <div id="paywallModal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-end justify-center p-4">
+      <div class="bg-zinc-900 border border-zinc-800 rounded-3xl w-full max-w-md p-5 space-y-4">
+        <div class="flex items-center justify-between">
+          <span class="px-2.5 py-1 rounded-full text-[11px] font-bold gradient-gold text-zinc-950">
+            <i class="fa-solid fa-lock mr-1"></i>EPISÓDIO EXCLUSIVO VIP
+          </span>
+          <button onclick="closePaywall()" class="w-8 h-8 rounded-full bg-zinc-800 text-zinc-400 flex items-center justify-center">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+        <div>
+          <h3 class="text-lg font-extrabold text-white">Continue assistindo agora!</h3>
+          <p class="text-xs text-zinc-400 mt-1">Desbloqueie este e todos os outros episódios da plataforma com um Passe VIP:</p>
+        </div>
+        <div class="space-y-2.5">
+          <button onclick="selectPlan('weekly', 'Semanal', 10)" class="w-full p-3.5 rounded-2xl bg-zinc-950 border border-zinc-800 hover:border-rose-500 flex items-center justify-between text-left">
+            <div>
+              <p class="font-bold text-sm text-white">Semanal • 7 dias</p>
+              <p class="text-[11px] text-zinc-400">Acesso completo por 1 semana</p>
+            </div>
+            <span class="font-extrabold text-base text-white">R$ 10</span>
+          </but
